@@ -1,0 +1,6 @@
+{
+  "name": "EYE GUARD AI",
+  "description": "Digital Eye Wellness Intelligence Lab for screen habit awareness, local webcam blink and posture estimation, break planning, and analytics.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
