@@ -21,6 +21,7 @@ import {
 } from './lib/api';
 import {
   fireBackgroundBreakAlert,
+  fireTenMinuteCheckIn,
   observeScreenLockState,
   playGentleChime,
   requestDesktopNotificationPermission,
@@ -121,6 +122,7 @@ export default function App() {
   const lastWorkerTickMsRef = useRef<number>(0);
   const tickAccumMsRef = useRef<number>(0);
   const screenOffAtMsRef = useRef<number>(0);
+  const lastTenMinMilestoneRef = useRef<number>(0);
   const idleStopRef = useRef<(() => void) | null>(null);
   const restoredFromStorageRef = useRef<boolean>(false);
 
@@ -160,6 +162,7 @@ export default function App() {
           lastWorkerTickMsRef.current = Date.now();
           tickAccumMsRef.current = 0;
           screenOffAtMsRef.current = 0;
+          lastTenMinMilestoneRef.current = 0;
           setBgGuardActive(true);
           setBgStatusNote(`Screen reopened after 5+ min — counting new ${mins}-min timer.`);
           announceActivity(
@@ -222,6 +225,7 @@ export default function App() {
           setBgBreakDue(false);
           setBgStoppedByScreenOff(false);
           screenOffAtMsRef.current = 0;
+          lastTenMinMilestoneRef.current = 0;
           lastWorkerTickMsRef.current = Date.now();
           tickAccumMsRef.current = 0;
           setBgGuardActive(true);
@@ -280,6 +284,7 @@ export default function App() {
       tickAccumMsRef.current = 0;
       lastWorkerTickMsRef.current = Date.now();
       screenOffAtMsRef.current = 0;
+      lastTenMinMilestoneRef.current = 0;
       setBgSecondsLeft(fullSecs);
       setBgBreakDue(false);
       setBgStoppedByScreenOff(false);
@@ -325,6 +330,16 @@ export default function App() {
       setBgSecondsLeft(remaining);
 
       if (remaining > 0) {
+        const elapsedSecs = Math.max(0, fullSecs - remaining);
+        const tenMinBlock = Math.floor(elapsedSecs / 600);
+        if (tenMinBlock >= 1 && tenMinBlock > lastTenMinMilestoneRef.current) {
+          lastTenMinMilestoneRef.current = tenMinBlock;
+          fireTenMinuteCheckIn({
+            elapsedMinutes: tenMinBlock * 10,
+            voiceEnabled: snapshot.settings.voiceAlertsEnabled,
+            browserNotifEnabled: snapshot.settings.browserNotificationsEnabled,
+          });
+        }
         const mm = String(Math.floor(remaining / 60)).padStart(2, '0');
         const ss = String(remaining % 60).padStart(2, '0');
         document.title = `${mm}:${ss} · EYE GUARD AI`;
@@ -337,6 +352,7 @@ export default function App() {
           reminderMinutes: intervalMinutes,
         });
       } else {
+        lastTenMinMilestoneRef.current = 0;
         document.title = 'TIME COMPLETED · EYE GUARD AI';
         setBgGuardActive(false);
         setBgBreakDue(true);
@@ -497,6 +513,9 @@ export default function App() {
     tickAccumMsRef.current = 0;
     lastWorkerTickMsRef.current = Date.now();
     screenOffAtMsRef.current = 0;
+    if (forceResetNew || startSecs === fullSecs) {
+      lastTenMinMilestoneRef.current = 0;
+    }
     setBgSecondsLeft(startSecs);
     setBgBreakDue(false);
     setBgStoppedByScreenOff(false);
@@ -567,6 +586,7 @@ export default function App() {
     setBgStoppedByScreenOff(false);
     setBgBreakDue(false);
     setBgStatusNote('');
+    lastTenMinMilestoneRef.current = 0;
     closeFloatingTimer();
     setFloatingPinned(false);
     const mins =

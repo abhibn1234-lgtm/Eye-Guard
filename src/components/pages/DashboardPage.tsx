@@ -316,7 +316,7 @@ export function DashboardPage({
               Show timer on main screen &amp; announce after {reminderMins} minutes
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Shows live on your main screen and pins over apps. Stops automatically if you turn off your screen, and starts counting a new timer when you reopen after 5+ minutes.{' '}
+              Shows live on your main screen and pins over apps. Announces a check-in after every 10 minutes and alerts when your {reminderMins}-minute timer completes. Stops automatically if you turn off your screen, and starts counting a new timer when you reopen after 5+ minutes.{' '}
               {notifPermission === 'granted'
                 ? 'Desktop notifications are enabled.'
                 : notifPermission === 'denied'

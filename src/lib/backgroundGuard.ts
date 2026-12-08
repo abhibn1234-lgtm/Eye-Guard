@@ -106,6 +106,24 @@ export function fireBackgroundWellnessNotice(options: {
   }
 }
 
+export function fireTenMinuteCheckIn(options: {
+  elapsedMinutes: number;
+  voiceEnabled: boolean;
+  browserNotifEnabled: boolean;
+}): void {
+  const { elapsedMinutes, voiceEnabled, browserNotifEnabled } = options;
+  const body = `${elapsedMinutes} minutes completed. Remember to blink naturally and sit straight.`;
+
+  playGentleChime();
+  speakWellnessAlert(body, voiceEnabled, 'normal');
+  fireBackgroundWellnessNotice({
+    title: `EYE GUARD AI — ${elapsedMinutes}-Minute Check-In`,
+    body,
+    tag: 'eyeguard-10min-checkin',
+    browserNotifEnabled,
+  });
+}
+
 /**
  * Uses the Chromium IdleDetector API (when supported & permitted on user gesture)
  * to immediately detect when the user turns off or locks their desktop screen.

@@ -21,6 +21,7 @@ import { announceActivity, apiFetch, speakWellnessAlert } from '../../lib/api';
 import {
   fireBackgroundBreakAlert,
   fireBackgroundWellnessNotice,
+  fireTenMinuteCheckIn,
   playGentleChime,
   requestDesktopNotificationPermission,
   startBackgroundWorkerHeartbeat,
@@ -134,6 +135,7 @@ export function MonitoringAndCalibrationPage({
   const lastElapsedTickRef = useRef<number>(0);
   const lastBucketNumberRef = useRef<number>(0);
   const breakTriggeredAtBlockRef = useRef<number>(0);
+  const tenMinTriggeredAtBlockRef = useRef<number>(0);
 
   const sessionActiveRef = useRef(false);
   const sessionCountingRef = useRef(false);
@@ -295,6 +297,7 @@ export function MonitoringAndCalibrationPage({
       lastElapsedTickRef.current = 0;
       lastBucketNumberRef.current = 0;
       breakTriggeredAtBlockRef.current = 0;
+      tenMinTriggeredAtBlockRef.current = 0;
       intervalBlinksRef.current = 0;
       intervalConfSumRef.current = 0;
       intervalConfCountRef.current = 0;
@@ -908,13 +911,26 @@ export function MonitoringAndCalibrationPage({
 
       const intervalMin = snapshot.settings.reminderFrequencyMinutes || snapshot.user.preferredBreakIntervalMinutes || 30;
       const currentBlock = Math.floor(next / (intervalMin * 60));
-      if (currentBlock >= 1 && currentBlock > breakTriggeredAtBlockRef.current) {
+      const breakFiredNow = currentBlock >= 1 && currentBlock > breakTriggeredAtBlockRef.current;
+      if (breakFiredNow) {
         breakTriggeredAtBlockRef.current = currentBlock;
         fireBackgroundBreakAlert({
           intervalMinutes: intervalMin,
           voiceEnabled: snapshot.settings.voiceAlertsEnabled,
           browserNotifEnabled: snapshot.settings.browserNotificationsEnabled,
         });
+      }
+
+      const tenMinBlock = Math.floor(next / 600);
+      if (tenMinBlock >= 1 && tenMinBlock > tenMinTriggeredAtBlockRef.current) {
+        tenMinTriggeredAtBlockRef.current = tenMinBlock;
+        if (!breakFiredNow) {
+          fireTenMinuteCheckIn({
+            elapsedMinutes: tenMinBlock * 10,
+            voiceEnabled: snapshot.settings.voiceAlertsEnabled,
+            browserNotifEnabled: snapshot.settings.browserNotificationsEnabled,
+          });
+        }
       }
     };
 

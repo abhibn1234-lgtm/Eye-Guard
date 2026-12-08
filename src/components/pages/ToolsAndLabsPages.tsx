@@ -2,7 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bar } from 'react-chartjs-2';
 import { Bell, Clock, FlaskConical, LayoutGrid, Play, Plus, RotateCcw, Volume2 } from 'lucide-react';
 import { announceActivity, apiFetch, speakWellnessAlert } from '../../lib/api';
-import { fireBackgroundBreakAlert, startBackgroundWorkerHeartbeat } from '../../lib/backgroundGuard';
+import {
+  fireBackgroundBreakAlert,
+  fireTenMinuteCheckIn,
+  startBackgroundWorkerHeartbeat,
+} from '../../lib/backgroundGuard';
 import { chartThemeColors, ensureChartsRegistered } from '../ChartSetup';
 import type { DashboardSnapshot, ExperimentItem } from '../../types';
 
@@ -48,6 +52,7 @@ export function ToolsAndLabsPages({ page, snapshot, theme, onRefresh }: ToolsPro
   const [breakPhase, setBreakPhase] = useState<'focus' | 'rest'>('focus');
   const [settingsSaved, setSettingsSaved] = useState('');
   const focusTargetEndMsRef = useRef<number>(0);
+  const lastFocusTenMinRef = useRef<number>(0);
 
   // Research Experiment Lab state
   const [experiments, setExperiments] = useState<ExperimentItem[]>([]);
@@ -82,10 +87,24 @@ export function ToolsAndLabsPages({ page, snapshot, theme, onRefresh }: ToolsPro
       const remaining = Math.max(0, Math.ceil((focusTargetEndMsRef.current - Date.now()) / 1000));
       if (remaining > 0) {
         setFocusSecondsLeft(remaining);
+        if (breakPhase === 'focus') {
+          const totalFocusSecs = Math.max(60, (Number(reminderFreq) || 30) * 60);
+          const elapsedFocusSecs = Math.max(0, totalFocusSecs - remaining);
+          const tenMinBlock = Math.floor(elapsedFocusSecs / 600);
+          if (tenMinBlock >= 1 && tenMinBlock > lastFocusTenMinRef.current) {
+            lastFocusTenMinRef.current = tenMinBlock;
+            fireTenMinuteCheckIn({
+              elapsedMinutes: tenMinBlock * 10,
+              voiceEnabled,
+              browserNotifEnabled,
+            });
+          }
+        }
         return;
       }
 
       if (breakPhase === 'focus') {
+        lastFocusTenMinRef.current = 0;
         const restSecs = Math.max(10, Number(breakDuration) || 30);
         focusTargetEndMsRef.current = Date.now() + restSecs * 1000;
         setBreakPhase('rest');
@@ -384,6 +403,7 @@ export function ToolsAndLabsPages({ page, snapshot, theme, onRefresh }: ToolsPro
                 onClick={() => {
                   setFocusRunning(false);
                   setBreakPhase('focus');
+                  lastFocusTenMinRef.current = 0;
                   const resetSecs = (Number(reminderFreq) || 30) * 60;
                   focusTargetEndMsRef.current = Date.now() + resetSecs * 1000;
                   setFocusSecondsLeft(resetSecs);
